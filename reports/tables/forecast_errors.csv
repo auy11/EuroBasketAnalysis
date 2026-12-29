@@ -1,0 +1,5 @@
+method,MAE points_per_team_game,MAE three_point_share
+Naive (last value),1.4956,0.0053
+Drift,1.3969,0.0053
+Linear trend,1.7527,0.0071
+Holt (damped trend),1.446,0.0053

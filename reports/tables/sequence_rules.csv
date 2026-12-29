@@ -1,0 +1,13 @@
+antecedent,consequent,support,confidence,lift
+last five minutes + offensive rebound,SCORE,0.0107,0.5947,1.1786
+offensive rebound + start: defensive rebound,SCORE,0.0235,0.5938,1.1769
+first quarter + start: steal,SCORE,0.0138,0.5915,1.1723
+start: steal,SCORE,0.0556,0.5906,1.1706
+offensive rebound,SCORE,0.0738,0.5892,1.1679
+first quarter + offensive rebound,SCORE,0.0182,0.5877,1.1648
+offensive rebound + start: opponent score,SCORE,0.0352,0.5862,1.1618
+last five minutes + start: opponent score + three attempted,NO SCORE,0.0134,0.5586,1.1274
+last five minutes + three attempted,NO SCORE,0.0253,0.5507,1.1116
+offensive rebound + start: defensive rebound + three attempted,SCORE,0.0122,0.56,1.11
+offensive rebound + start: opponent score + three attempted,SCORE,0.0184,0.5562,1.1023
+offensive rebound + three attempted,SCORE,0.0378,0.5551,1.1002

@@ -1,0 +1,6 @@
+model,best_parameters
+Logistic regression,C=0.1
+Bagged trees,n_estimators=200
+Random forest,"max_features=sqrt, min_samples_leaf=60"
+Gradient boosting,"learning_rate=0.03, max_iter=100, max_leaf_nodes=7"
+Neural network,"alpha=1.0, hidden_layer_sizes=(8,)"

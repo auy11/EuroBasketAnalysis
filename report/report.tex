@@ -1,0 +1,339 @@
+% Build from report/: pdflatex report && bibtex report && pdflatex report && pdflatex report
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,booktabs,graphicx,cite,url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../reports/figures/}{reports/figures/}}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dbltopfraction}{0.9}\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{4}\setcounter{totalnumber}{6}\setcounter{dbltopnumber}{3}
+\newcommand{\tab}[3]{\begin{table}[!htbp]\centering\caption{#2}\label{#3}
+  \resizebox{\ifdim\width>\columnwidth\columnwidth\else\width\fi}{!}{\input{tables/#1}}\end{table}}
+\newcommand{\widetab}[3]{\begin{table*}[!t]\centering\caption{#2}\label{#3}
+  \resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{\input{tables/#1}}\end{table*}}
+\newcommand{\fig}[4]{\begin{figure}[!htbp]\centering\includegraphics[width=#2\columnwidth]{#1}
+  \caption{#3}\label{#4}\end{figure}}
+\newcommand{\widefig}[4]{\begin{figure*}[!t]\centering\includegraphics[width=#2\textwidth]{#1}
+  \caption{#3}\label{#4}\end{figure*}}
+
+\title{The Anatomy of Winning in EuroLeague and EuroCup:\\ From Single Shots to Whole Seasons}
+\author{\IEEEauthorblockN{Ali U\u{g}ur Yal\c{c}{\i}n}}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+How are games and seasons won in European club basketball? This paper studies 9,053 EuroLeague
+and EuroCup games (2007--08 to early 2026--27) at five levels: shot, possession, player, game and season.
+The work covers preprocessing, hypothesis testing, regression, classification, ensembles, neural
+networks, clustering, association rules, time series and model interpretation. Location-based shot
+models reach an AUC of 0.667. Possessions that begin with a steal are worth 1.28 points against 1.09
+after an opponent's score. Effective field-goal percentage is the strongest of the four factors.
+Game winners are hard to predict before tip-off (accuracy about 0.65 against 0.62 for always
+choosing the home team), and no ensemble improves reliably on logistic regression. Once a game is
+under way, a simple model of margin, time and team strength reaches an AUC of 0.846.
+Named clubs are compared on ratings, four factors, strength over time and head-to-head records.
+\end{abstract}
+\begin{IEEEkeywords}
+basketball analytics, data mining, win probability, classification, clustering, team comparison
+\end{IEEEkeywords}
+
+
+\section{Introduction}
+Box scores say who won, not why. This report follows the game upward. A \emph{shot} has a value
+that depends on where it is taken. A \emph{possession} is a chance to take such shots. \emph{Players}
+differ in the roles they fill, \emph{games} are decided by accumulated edges, and \emph{seasons} by
+how consistently those edges appear. The research questions are:
+\begin{enumerate}
+\item What is a shot worth, and is selecting shots or making them the more persistent skill?
+\item Which ways of starting a possession lead to more points?
+\item What types of players and teams exist?
+\item What goes with winning, and how well can winners be predicted before and during a game?
+\item How have home advantage, scoring and shot selection changed?
+\item How do individual clubs differ from each other?
+\end{enumerate}
+
+\section{Related Work}
+Spatial analysis of shot charts goes back to work on where players shoot and how often they score
+\cite{reich2006,miller2014}. Expected-value approaches separate the quality of a chance from the
+skill of the player, using NBA tracking data \cite{chang2014,cervone2016}. Oliver's four factors
+summarise team performance by shooting, turnovers, rebounding and free throws \cite{oliver2004}.
+Elo's rating system, designed for chess, is widely used to track team strength \cite{elo1978}. This paper
+applies these ideas to two European competitions whose public data has no player tracking.
+
+\section{Data}
+The source is a public Kaggle collection \cite{kaggle} with four kinds of file per competition
+used here: shots with coordinates, play-by-play events, box scores and game headers, plus
+player-season totals. A season is labelled by its starting year. The 2026--27 season is incomplete.
+The analyses use 1,106,684 field-goal attempts and about 1.28 million reconstructed possessions.
+
+\paragraph{Splits.} Sports data is ordered in time, so predictive models are never evaluated on
+randomly mixed games. Unless stated otherwise, seasons before 2023--24 train, 2023--24 selects
+settings and 2024--25 onwards tests.
+
+\section{Preprocessing}
+\subsection{Player seasons}
+Seasons with at least 10 games and 10 minutes per game are kept. Totals are turned into per-36-minute
+rates so that starters and reserves are comparable. A shooting percentage with no attempts is
+undefined, not zero; it is imputed with the median.
+\tab{prep_missing}{Missing values in the player table}{tab:miss}
+Two outlier methods are applied: the $1.5\times$IQR rule on each feature and an Isolation Forest
+\cite{liu2008} with 2\% contamination.
+\tab{prep_outliers}{Rows flagged by each outlier method}{tab:out}
+The IQR rule flags about a quarter of all rows, because with many features almost any distinctive
+player is extreme on one of them. Flagged rows are genuine performances and are kept. Valuation per
+game is discretised into four equal-frequency bands, and features are standardised before PCA and
+distance-based methods.
+\fig{correlation.png}{0.72}{Correlation between player features.}{fig:corr}
+\fig{pca.png}{0.6}{Cumulative variance explained by principal components.}{fig:pca}
+
+\subsection{Target leakage}
+Three fields in the shot files reveal the outcome. The fast-break, second-chance and
+points-off-turnover flags are set on almost only made shots (about 99.9\% make rate). Dunks carry a
+label only when made. Made shots are also logged closer to the rim: excluding the exact origin,
+attempts within 25\,cm were made 95.3\% of the time, against 61.4\% between 100 and 150\,cm. The flags
+and shot-type labels are dropped, and all attempts within 1\,m are treated as one location.
+
+\section{Statistical Analysis}
+\tab{hypothesis_tests}{Hypothesis tests}{tab:tests}
+Home teams win 62\% of games by 3.7 points on average. In 2020--21, played largely without crowds,
+the rate was lower (0.573 against 0.617 in comparison seasons), but the difference is not
+significant at the 5\% level. The two competitions score alike; EuroCup has clearly more turnovers,
+while the three-point accuracy gap, although significant, is negligible in size. With thousands of
+games, small $p$-values are easy to obtain, so effect sizes matter more. The tests treat team-games
+as independent, which is only approximately true, and several tests are run without correction.
+\fig{home_advantage.png}{0.85}{Home win rate by season.}{fig:home}
+\fig{distributions.png}{0.95}{Distributions of team statistics per game.}{fig:dist}
+
+\section{The Shot Level}
+\subsection{Method}
+The make probability is modelled from distance, angle, shot value, game minute and competition. A
+two-or-three-point baseline is compared with logistic regression on spline bases and histogram
+gradient boosting \cite{friedman2001}. With $m_i$ the outcome, $p_i$ the predicted probability and
+$v_i$ the shot value, expected points are $v_ip_i$ and shot making is $v_i(m_i-p_i)$.
+\tab{model_metrics}{Shot models, tested on 2024--25 onwards}{tab:shot}
+\fig{shot_value_map.png}{0.75}{Points per attempt by location.}{fig:map}
+\fig{calibration.png}{0.5}{Calibration of the boosted model.}{fig:cal}
+Boosting is only slightly better than splines: the missing information, such as defender distance,
+limits accuracy more than the model class does. Likelier shots are under-predicted by a few
+percentage points in recent seasons, so player making is measured against each league-season mean
+and shrunk for small samples in the empirical-Bayes spirit \cite{efron1975}.
+
+\subsection{Persistence of skill}
+Player predictions are out-of-fold, grouped by season.
+\tab{stability}{Correlation between a player's consecutive seasons (at least 150 shots)}{tab:stab}
+\fig{stability.png}{0.65}{Shot quality persists far more than shot making.}{fig:stab}
+Where a player shoots from is a stable trait. Beating the expectation is noisier. Among 214 moves
+from EuroCup to EuroLeague (at least 100 shots on both sides), expected points per shot go from
+1.064 to 1.055 (correlation 0.73), while the making advantage falls from $+0.051$ to $-0.004$
+(correlation 0.31). Selection after a hot season makes regression to the mean a likely part of this.
+\fig{three_point_trend.png}{0.85}{Share of three-pointers. The line moved from 6.25\,m to 6.75\,m in
+2010.}{fig:three}
+
+\section{The Possession Level}
+\subsection{Reconstruction}
+A possession starts when a team performs an offensive action (shot, turnover, offensive rebound or
+free throw) and ends when the other team does. Offensive rebounds therefore stay within one
+possession. The result is 70.7 possessions per team per game, a plausible figure for this level of
+play. Technical free throws can create a few spurious switches.
+\tab{possession_start}{Possession value by how it started}{tab:poss}
+A steal is the most valuable start: the defence is not set. Starting after the opponent has scored
+is the least valuable of the three common cases.
+
+\subsection{Association rules on possessions}
+Each possession is a transaction of circumstances known from the play-by-play, plus whether it
+scored. Apriori \cite{agrawal1994} is run with minimum support 0.01. Assists are excluded because
+they are only recorded on made shots, and free throws because going to the line is nearly the same
+event as scoring.
+\tab{sequence_rules}{Possession rules with the highest lift}{tab:seq}
+Lifts are modest. Offensive rebounds and steals raise the chance of scoring by under a fifth, and
+late three-point attempts lower it.
+
+\section{The Player Level}
+\subsection{Clustering}
+Player seasons are clustered on standardised per-36 statistics and shooting percentages.
+\tab{cluster_choice}{Choosing the number of clusters}{tab:k}
+The silhouette score \cite{rousseeuw1987} peaks at $k=2$ and is low everywhere: player types overlap.
+K-means with $k=4$ is used for a more descriptive split. Reading the centroids gives interior players
+(high offensive rebounding, few threes), spacing role players, lead scorers and playmaking guards.
+\fig{clusters.png}{0.7}{Player seasons on the first two principal components.}{fig:clu}
+\tab{cluster_methods}{Other clustering methods}{tab:methods}
+Ward clustering agrees only partly with k-means. DBSCAN \cite{ester1996} finds one dense mass, which
+confirms that the groups are regions of a continuum and not separate species.
+
+\subsection{Next-season valuation}
+The target is a player's valuation per game in the following season of the same competition.
+\tab{regression_results}{Regression models}{tab:reg}
+All four models improve clearly on repeating the current value, and they are practically equal.
+Much of the gain is likely regression to the mean. Players who leave the competition have no target,
+so the results apply to those who stay.
+
+\section{The Game Level}
+\subsection{What goes with winning}
+Team-games are transactions stating where a team beat its opponent.
+\tab{association_single}{Rules from single game edges}{tab:assoc}
+These items are measured in the same game as the result. They describe winning; they cannot predict
+it, and assists in particular rise whenever shots go in.
+
+\subsection{Predicting the winner from recent form}
+Features are home-minus-away differences of each team's averages over its earlier games in the
+season. With true and false positives and negatives $TP, TN, FP, FN$:
+\begin{gather*}
+\mathrm{precision}=\frac{TP}{TP+FP},\qquad \mathrm{recall}=\frac{TP}{TP+FN},\\
+F_1=\frac{2TP}{2TP+FP+FN}.
+\end{gather*}
+\tab{classification_results}{Classifiers on the test seasons (positive: home win)}{tab:clf}
+\fig{confusion_matrix.png}{0.45}{Confusion matrix of the classifier chosen on validation.}{fig:cm}
+The home-team baseline has the highest $F_1$ because it predicts the positive class every time.
+Accuracy, specificity and AUC show that the models add something, but not much.
+
+\subsection{Team strength with Elo}
+With home advantage $h=80$ rating points, the expected home result and update are
+\begin{equation*}
+E=\frac{1}{1+10^{-(R_H+h-R_A)/400}},\qquad R_H'=R_H+20\,(S-E),
+\end{equation*}
+where $S$ is 1 for a home win; the away rating moves by the opposite amount. Between seasons a
+quarter of each team's distance from 1500 is removed. Ratings are always taken before the game.
+These constants were fixed in advance, not tuned.
+\tab{feature_sets}{Logistic regression with different feature sets}{tab:sets}
+
+\subsection{Tuning, ensembles and neural networks}
+Hyper-parameters are chosen by five-split time-series cross-validation on log loss. Bagging
+\cite{breiman1996}, random forests \cite{breiman2001}, gradient boosting, a small neural network and
+a stacked ensemble \cite{wolpert1992} are compared.
+\tab{tuned_parameters}{Selected hyper-parameters}{tab:par}
+\tab{tuned_results}{Tuned models on the test seasons}{tab:tuned}
+\fig{roc.png}{0.55}{ROC curves of the tuned models.}{fig:roc}
+McNemar's test \cite{mcnemar1947} finds no model whose errors differ significantly from logistic
+regression. Heavy regularisation is selected everywhere, a sign that the signal is weak.
+
+\subsection{Interpretation}
+SHAP values \cite{lundberg2017} of the boosted model show which inputs move its prediction.
+\tab{shap_importance}{Mean absolute SHAP value}{tab:shap}
+\fig{shap.png}{0.8}{SHAP summary: each point is a test game.}{fig:shap}
+The rating difference dominates, followed by points allowed and valuation. Importance describes the
+model, not causes, and correlated inputs share credit.
+
+\section{In-Game Win Probability}
+For each game the score margin is taken after minutes 1--39. Inputs are the margin, the time left,
+the margin divided by the square root of the time left, and the Elo difference; the other models
+also see the margin's change over the last 1, 3, 5 and 10 minutes. Minute 40 and overtime are left
+out. States from one game are correlated, but all of a game's states fall in the same split.
+\tab{wp_results}{Win probability models}{tab:wp}
+The four models are almost identical. Momentum features add next to nothing once the margin and time
+are known.
+\tab{wp_by_stage}{Quality by game stage}{tab:stage}
+\fig{win_probability.png}{0.95}{The largest comeback in the test seasons according to the
+model.}{fig:wp}
+
+\section{The Season Level}
+\subsection{Four factors}
+The effective field-goal percentage is $(FGM+0.5\cdot3PM)/FGA$. For each team-season the
+difference between the team's and its opponents' four factors is taken and the win rate is regressed on the
+standardised differences.
+\tab{four_factors}{Four factors and win rate}{tab:four}
+Together they explain about 80\% of the variation in win rate. Shooting matters about twice as much
+as turnovers, and more than rebounding and free throws combined. This is an explanation of results
+from the same games, not a forecast.
+
+\subsection{Team styles}
+Team-seasons are clustered on three-point share, free-throw rate, assist rate, offensive rebounding,
+turnovers, pace and steals.
+\tab{team_styles_wide}{Team styles (means)}{tab:style}
+From the centroids: perimeter teams with weak rebounding (style 0), fast ball-movement teams (style
+1), ball-secure rebounding teams with the best win rate (style 2), and high-pressure, low-assist
+teams (style 3). Style and quality are mixed, so these differences should not be read as advice.
+\fig{team_styles.png}{0.65}{Team-seasons on two principal components.}{fig:styles}
+
+\subsection{Reaching the playoffs}
+A team's first 10 regular-season games are used to predict whether it later plays a knockout round.
+\tab{playoff_results}{Playoff qualification}{tab:playoff}
+Accuracy is high, but the task is easier than it looks: those 10 games already count toward
+qualification, and in group formats they are a large part of it. The test set is also small.
+
+\section{Team Comparisons}
+This section compares named clubs in 2025--26, the last complete season. Ratings are points scored
+or allowed per 100 possessions, with possessions estimated as
+$FGA+0.44\,FTA+TOV-OREB$ and averaged over both sides. Playoff games are included, so strong teams
+played more games against stronger opponents.
+
+\subsection{EuroLeague 2025--26}
+\widetab{teams_euroleague_rating}{EuroLeague 2025--26: record and ratings}{tab:elr}
+\widetab{teams_euroleague_factors}{EuroLeague 2025--26: four factors, own and opponents'}{tab:elf}
+\fig{team_ratings.png}{1.0}{Offensive and defensive rating of each EuroLeague club, 2025--26. Upper
+right is best.}{fig:ratings}
+\paragraph{Olympiacos} The champion, with a 92--85 final against Real Madrid, also had the best
+record (72\%), the best offence (122.3) and the best net rating ($+10.9$). Its defence was second
+best, and opponents reached the free-throw line far less often than against any other team.
+\paragraph{Real Madrid and Valencia} Both won 64\%. Madrid had the larger net rating ($+6.9$ against
+$+5.4$). Both combined efficient shooting with strong offensive rebounding.
+\paragraph{Fenerbah\c{c}e} A different route: the best defence (111.1) and the lowest opponent eFG
+(.505), but a below-average offence with a high turnover rate (.161). Its net rating of $+1.9$ is
+small for a 63\% record, which points to success in close games.
+\paragraph{\v{Z}algiris} The reverse case: a net rating of $+5.2$ with a 57\% record, so its results
+were weaker than its scoring margin.
+\paragraph{Anadolu Efes and ASVEL} Efes won 32\% with a net rating of $-5.9$, weak on the offensive
+glass (.282) and in offence (110.8). ASVEL was last (21\%, $-9.9$) with the lowest eFG (.507).
+
+\fig{team_factors.png}{1.0}{The eight best records compared with the league. Values are standard
+deviations from the mean; positive is always better.}{fig:factors}
+
+\subsection{Head-to-Head Records}
+Table~\ref{tab:h2h} counts all meetings since 2016--17 among the same eight clubs. Rows show
+wins--losses against the column team. The clubs are chosen by their 2025--26 record, so this is not
+a ranking of the decade.
+\widetab{head_to_head}{Head-to-head wins and losses since 2016--17 (rows against columns)}{tab:h2h}
+\tab{head_to_head_total}{Record within this group of eight clubs}{tab:h2htot}
+Real Madrid has the best record inside the group (63.5\%), ahead of Olympiacos (57.9\%). Their own
+rivalry is level at 13--13. The most one-sided long series are Olympiacos over Panathinaikos (17--4),
+Real Madrid over Panathinaikos (19--9) and Fenerbah\c{c}e over \v{Z}algiris (19--10). Hapoel Tel
+Aviv has too few meetings to compare.
+
+\subsection{Strength Over Time}
+\widefig{team_elo.png}{0.85}{Mean Elo rating per season of six leading clubs.}{fig:elo}
+Fig.~\ref{fig:elo} shows the mean rating per season over EuroLeague games; seasons a club spent
+outside the competition are gaps, and 2026--27 covers only its first weeks. Real Madrid stayed near
+the top from 2013 to 2023. Fenerbah\c{c}e rose quickly after 2013, peaked in 2018, fell until 2021
+and then recovered. Olympiacos dropped to its low in 2019--20 and climbed back afterwards.
+\v{Z}algiris has mostly rated below the other long-standing members shown.
+
+\subsection{EuroCup 2025--26}
+\widetab{teams_eurocup_rating}{EuroCup 2025--26: record and ratings}{tab:ecr}
+\widetab{teams_eurocup_factors}{EuroCup 2025--26: four factors, own and opponents'}{tab:ecf}
+Bourg-en-Bresse won the title with a 2--0 final against Be\c{s}ikta\c{s} and had the best record
+(75\%). Its scoring margin was not the largest: Hapoel Jerusalem ($+13.8$), T\"urk Telekom ($+13.8$),
+Cedevita Olimpija ($+12.7$) and Be\c{s}ikta\c{s} ($+11.5$) all rated higher than Bourg ($+6.9$).
+T\"urk Telekom had the best defence (102.4) and by far the most frequent trips to the line.
+Bah\c{c}e\c{s}ehir reached the semi-finals with a more modest $+5.8$. Hamburg finished last
+($-19.0$). Groups and knockout paths differ, so EuroCup records are not fully comparable.
+
+\section{Time Series}
+\tab{time_series}{Season averages}{tab:ts}
+\fig{time_series.png}{0.95}{Scoring and three-point share by season.}{fig:ts}
+Each method forecasts one season ahead, walking forward over the last six seasons.
+\tab{forecast_errors}{Forecast errors}{tab:fc}
+Drift is best for scoring and the simple methods tie for three-point share. With 19 observations the
+differences are not conclusive; a trend model is not automatically better than the last value.
+
+\section{Discussion}
+Put together, winning looks like this. Shooting efficiency is the largest part of it. Players
+control the quality of their shots more reliably than their conversion. Steals create the best
+possessions. Before a game, strength ratings and recent form carry limited information, and more
+complex models do not extract more. During a game, the score and the clock quickly dominate.
+
+\section{Threats to Validity}
+Coordinates are entered by scorers and may differ by arena. The data has no defenders, shot clock,
+injuries, line-ups from tracking, budgets or betting odds. Rules and formats changed over 19
+seasons. The test seasons have been looked at for several analyses, so small differences between
+models should not be over-read. Most analyses report no confidence intervals. Player movement makes
+survivorship and selection effects likely.
+
+\section{Conclusion and Future Work}
+The five levels give a consistent picture with honest limits. Useful extensions are line-up data
+derived from substitutions, market odds as a benchmark for pre-game prediction, player ratings that
+feed team strength before a season starts, and uncertainty intervals throughout.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

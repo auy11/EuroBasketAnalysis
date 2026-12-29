@@ -1,0 +1,4 @@
+features,accuracy,log_loss,auc
+Form,0.6557,0.618,0.672
+Elo,0.6439,0.6241,0.6599
+Form + Elo,0.6461,0.6166,0.6755

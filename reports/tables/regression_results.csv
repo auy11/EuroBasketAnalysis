@@ -1,0 +1,6 @@
+model,MAE,RMSE,R2,train_pairs,test_pairs
+Baseline: same as this season,2.9546,3.8249,0.2571,2664,423
+Linear regression,2.668,3.38,0.4199,2664,423
+Ridge,2.6686,3.3898,0.4165,2664,423
+Random forest,2.7073,3.4038,0.4117,2664,423
+Gradient boosting,2.6707,3.3783,0.4205,2664,423

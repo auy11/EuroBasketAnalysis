@@ -1,0 +1,7 @@
+antecedent,consequent,support,confidence,lift
+more assists,WIN,0.3394,0.7248,1.4516
+better 3P%,WIN,0.3429,0.6951,1.3922
+more rebounds,WIN,0.3182,0.6718,1.3454
+home,WIN,0.3098,0.6196,1.2409
+fewer turnovers,WIN,0.2813,0.6134,1.2286
+more steals,WIN,0.271,0.6056,1.2129

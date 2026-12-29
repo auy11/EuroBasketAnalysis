@@ -1,0 +1,4 @@
+model,valid_log_loss,log_loss,brier,auc
+Baseline (2P/3P average),0.6754,0.6731,0.2401,0.5956
+Logistic regression with splines,0.6408,0.6394,0.2244,0.6643
+Gradient boosting,0.6393,0.6381,0.2239,0.6671

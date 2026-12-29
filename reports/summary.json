@@ -1,0 +1,16 @@
+{
+  "shots": 1106684,
+  "games": 9053,
+  "best_model": "Gradient boosting",
+  "step_up_players": 214,
+  "step_up_xpps": {
+    "xpps_cup": 1.064,
+    "xpps_league": 1.055
+  },
+  "step_up_making": {
+    "making_cup": 0.051,
+    "making_league": -0.004
+  },
+  "step_up_making_correlation": 0.31,
+  "step_up_xpps_correlation": 0.726
+}

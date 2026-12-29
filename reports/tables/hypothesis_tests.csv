@@ -1,0 +1,8 @@
+question,test,statistic,p_value,effect
+Do home teams win more than half?,Binomial,0.6196,1.3e-115,0.620 home win rate
+Was home advantage lower in 2020-21?,Chi-square,3.1173,0.077,0.573 v 0.617
+Do the competitions differ in points?,Welch t,-1.1842,0.24,Cohen d = -0.018
+Do the competitions differ in three-point percentage?,Welch t,4.5189,6.3e-06,Cohen d = +0.068
+Do the competitions differ in turnovers?,Welch t,-18.7706,8.2e-78,Cohen d = -0.282
+Has scoring risen over the seasons?,Spearman,0.8737,1e-06,rho = 0.87
+How large is the home margin?,Bootstrap,3.7388,-,95% interval 3.49 to 4.01 points

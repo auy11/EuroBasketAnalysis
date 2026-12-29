@@ -1,0 +1,7 @@
+model,accuracy,f1,log_loss,auc,mcnemar_p
+Logistic regression,0.6461,0.7458,0.6166,0.6755,1.0
+Bagged trees,0.6343,0.7372,0.6276,0.6662,0.2
+Random forest,0.6375,0.7405,0.6177,0.6736,0.243
+Gradient boosting,0.6418,0.7466,0.6185,0.6723,0.6271
+Neural network,0.6482,0.7477,0.616,0.6764,0.7266
+Stacking,0.6461,0.747,0.6179,0.6754,1.0
